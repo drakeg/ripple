@@ -1,6 +1,6 @@
 # Sprint 36 — Space member directory and privacy
 
-**Status:** In progress.
+**Status:** Completed.
 
 ## Goal
 
@@ -39,7 +39,7 @@ visibility and public-data-only boundaries.
 
 ## Story 36.3 — Directory regression hardening
 
-**Status:** Final account-deletion regression added; CI validation pending.
+**Status:** Completed; PR #423 merged with passing CI.
 
 Close the sprint with pagination, privacy default, search/filter parity,
 archived-Space, account deletion, role changes, and no-private-data regression

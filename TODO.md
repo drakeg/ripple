@@ -45,7 +45,7 @@ specific authorization before any paid resources are provisioned.
 ## Current development
 
 The legacy TODO no longer identifies an active sprint. Numbered work through
-Sprint 35 is complete; current and future work must be taken from
+Sprint 36 is complete; current and future work must be taken from
 `docs/ROADMAP.md`, an explicitly opened sprint document, or a tracked GitHub
 issue. Do not infer new work from this historical file.
 

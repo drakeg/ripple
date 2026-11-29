@@ -255,6 +255,38 @@ def api_index():
     return _with_rate_limit_headers(response, limit_result)
 
 
+@api_blueprint.get("/posts")
+def list_posts():
+    """Bounded ID-ordered public post collection for external clients."""
+    limit_result, error = _public_read_limit()
+    if error is not None:
+        return error
+    limit = request.args.get("limit", default=25, type=int)
+    before = request.args.get("before", type=int)
+    if not 1 <= limit <= 100 or (
+        "before" in request.args and (before is None or before <= 0)
+    ) or ("limit" in request.args and request.args.get("limit", type=int) is None):
+        return _with_rate_limit_headers(
+            _api_error(400, "invalid_pagination", "Use limit 1–100 and a positive before ID."),
+            limit_result,
+        )
+    now = _utcnow_naive()
+    query = Tweet.query.filter(
+        Tweet.is_removed.is_(False),
+        db.or_(Tweet.scheduled_at.is_(None), Tweet.scheduled_at <= now),
+        ~db.session.query(SpacePost.id).filter(SpacePost.tweet_id == Tweet.id).exists(),
+    )
+    if before is not None:
+        query = query.filter(Tweet.id < before)
+    rows = query.order_by(Tweet.id.desc()).limit(limit + 1).all()
+    page = rows[:limit]
+    response = jsonify({
+        "data": [_public_post(tweet) for tweet in page],
+        "pagination": {"next_before": page[-1].id if len(rows) > limit else None},
+    })
+    return _with_rate_limit_headers(response, limit_result)
+
+
 @api_blueprint.get("/posts/<int:tweet_id>")
 def get_post(tweet_id):
     limit_result, error = _public_read_limit()
