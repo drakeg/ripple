@@ -287,7 +287,7 @@ def list_posts():
     return _with_rate_limit_headers(response, limit_result)
 
 
-
+@api_blueprint.get("/posts/<int:tweet_id>")
 def get_post(tweet_id):
     limit_result, error = _public_read_limit()
     if error is not None:
