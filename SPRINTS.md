@@ -7,7 +7,7 @@ it does not renumber or rewrite completed roadmap history.
 
 ## Completed product roadmap
 
-Sprints 0 through 35 are documented as completed in `docs/ROADMAP.md`, subject
+Sprints 0 through 36 are documented as completed in `docs/ROADMAP.md`, subject
 to the explicitly documented manual/live launch evidence gates. Do not recreate
 completed sprint work.
 
@@ -68,7 +68,7 @@ Completed work:
 
 See `docs/sprints/SPRINT_35.md` for acceptance criteria and scope boundaries.
 
-## Active product sprint — Sprint 36
+## Completed product sprint — Sprint 36
 
 **Goal:** Add a privacy-first Space member directory.
 
@@ -76,10 +76,18 @@ Current work:
 
 - [x] Story 36.1 — Opt-in member directory.
 - [x] Story 36.2 — Directory usability.
-- [ ] Story 36.3 — Directory regression hardening (final account-deletion test in review).
+- [x] Story 36.3 — Directory regression hardening.
 
 See `docs/sprints/SPRINT_36.md` for acceptance criteria and scope boundaries.
 
+## Active product sprint — Sprint 37
+
+- [ ] Story 37.1 — Bounded public post collection (implementation in review).
+- [ ] Story 37.2 — Client authentication and API gap assessment.
+- [ ] Story 37.3 — Client architecture decision and prototype scope.
+
+See `docs/sprints/SPRINT_37.md`.
+
 ## Next product/commercial priority
 
-Commercialization validation for Issue #372 continues in parallel with product development; it is not a stop condition for the roadmap. Product work may follow an "if you build it, they will come" path when it meaningfully improves Ripple. Customer evidence can reprioritize work, but lack of customer evidence does not halt an active Sprint or backlog. Sprint 36 continues improving Ripple's Space/community product while preserving the existing launch, safety, cost, and standards gates. New numbered sprints must be added to `docs/ROADMAP.md` only when real scope is selected, rather than invented solely for process compliance.
+Commercialization validation for Issue #372 continues in parallel with product development; it is not a stop condition for the roadmap. Product work may follow an "if you build it, they will come" path when it meaningfully improves Ripple. Customer evidence can reprioritize work, but lack of customer evidence does not halt an active Sprint or backlog. Sprint 37 advances cross-platform client readiness while preserving the existing launch, safety, cost, and standards gates. New numbered sprints must be added to `docs/ROADMAP.md` only when real scope is selected, rather than invented solely for process compliance.
