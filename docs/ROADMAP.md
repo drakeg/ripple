@@ -333,9 +333,15 @@ Delivered capabilities include private member-only full and single-event iCalend
 
 **Goal:** Give current Space members a useful people directory while treating Space membership association as private by default.
 
-**Status:** In progress. Detailed acceptance and implementation notes are maintained in docs/sprints/SPRINT_36.md.
+**Status:** Completed. Detailed acceptance and implementation notes are maintained in docs/sprints/SPRINT_36.md.
 
 Story 36.1 adds a member-only opt-in directory with per-Space membership visibility defaulting off, public username/bio/role only, case-insensitive search, deterministic pagination, and archived-Space privacy continuity.
+
+## Sprint 37 — Cross-platform client API foundations
+
+**Goal:** Establish bounded, privacy-preserving API contracts for cross-platform clients (Issue #424).
+
+**Status:** In progress. See `docs/sprints/SPRINT_37.md`.
 
 ## Cross-cutting release gates and deferred work
 
