@@ -1,0 +1,17 @@
+# Sprint 37 — Cross-platform client API foundations
+
+**Status:** In progress. Issue #424.
+
+## Story 37.1 — Public post collection
+
+Implemented; CI pending. GET `/api/v1/posts` returns public posts in descending ID order, with `limit` (1–100, default 25) and optional positive `before` cursor. `pagination.next_before` is null on the final page. Exclude removed, future scheduled and all Space-linked posts. Reuse public serializer and rate limits. Reject malformed pagination with 400. This is not a personalized feed.
+
+## Story 37.2 — Authentication and API gaps
+
+Assess scoped credentials, secure client sign-in and revocation, feed, profiles, Spaces and notification gaps. Do not embed secrets or weaken authorization.
+
+## Story 37.3 — Architecture and prototype scope
+
+Compare shared-code client options across Windows, macOS, Linux, Android, iOS/iPadOS and web; select a staged MVP with accessibility and distribution constraints. No paid services authorized.
+
+Target buyer: SMB community operator seeking easier member access. Hypothesis: installable clients reduce access friction and improve participation; validate with pilot users. Existing responsive web experience is the baseline alternative.
