@@ -1,44 +1,40 @@
 # Reproducible runtime install lock.
 # Direct dependency intent is recorded in requirements.in and verified in CI.
-
-# Runtime dependencies
-APScheduler==3.11.3
-Flask==3.1.3
-Flask-Bcrypt==1.0.1
-Flask-Login==0.6.3
-Flask-Migrate==4.1.0
-Flask-SQLAlchemy==3.1.1
-Flask-WTF==1.3.0
-Pillow==13.0.0
-
-# Explicit application/runtime dependencies
+alembic==1.20.1
+apscheduler==3.11.3
 bcrypt==5.0.0
-boto3==1.44.15
+blinker==1.9.0
+boto3==1.44.16
+botocore==1.44.18
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+flask==3.1.3
+flask-bcrypt==1.0.1
+flask-login==0.6.3
+flask-migrate==4.1.0
+flask-sqlalchemy==3.1.1
+flask-wtf==1.3.0
 gravatar==0.1
 gunicorn==27.0.1
-psycopg[binary]==3.3.9
-pytz==2026.6
-SQLAlchemy==2.1.9
-stripe==17.1.0
-tzlocal==5.4.5
-WTForms==3.3.2
-
-# Transitive dependencies retained as exact pins after the July 2026
-# Dependabot, Mend, Renovate, and Snyk security updates. The direct-dependency
-# manifest/lock relationship is now validated in CI; transitive cleanup remains
-# a separately reviewed future change.
-alembic==1.20.1
-blinker==1.9.0
-click==8.5.1
-colorama==0.4.6
-greenlet==3.5.6
+idna==3.21
 itsdangerous==2.2.0
-Jinja2==3.1.6
-Mako==1.4.3
-MarkupSafe==3.0.4
+jinja2==3.1.6
+jmespath==1.1.0
+mako==1.4.3
+markupsafe==3.0.4
+pillow==13.0.0
+psycopg[binary]==3.3.9
+psycopg-binary==3.3.9
+python-dateutil==2.9.0.post0
+pytz==2026.6
+requests==2.34.2
+s3transfer==0.19.3
 six==1.17.0
-typing_extensions==4.16.0
-Werkzeug==3.1.9
-
-# Security override added by Snyk. This package is not imported directly.
-zipp>=4.1.0
+sqlalchemy==2.1.9
+stripe==17.1.0
+typing-extensions==4.16.0
+tzlocal==5.4.5
+urllib3==2.8.0
+werkzeug==3.1.9
+wtforms==3.3.2
