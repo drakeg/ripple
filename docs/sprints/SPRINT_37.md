@@ -14,7 +14,9 @@ Client logout: `DELETE /api/v1/account/credential` revokes only the presented ac
 
 Remaining gaps: interactive client sign-in and token issuance (currently operator-issued credentials), profile and member-authorized Space reads, notifications, and secure OS-specific token storage. Do not ship a password-based token shortcut or embed shared credentials.
 
-Following feed: `GET /api/v1/feed/following` requires `posts:read`, returns the caller's and followed accounts' public posts with the existing bounded cursor contract, excludes Space-linked, removed and future posts, and uses no-store. This is a following-only feed, not the full web timeline (reposts, polls and ranking are not included). CI pending.
+Following feed: `GET /api/v1/feed/following` requires `posts:read`, returns the caller's and followed accounts' public posts with the existing bounded cursor contract, excludes Space-linked, removed and future posts, and uses no-store. This is a following-only feed, not the full web timeline (reposts, polls and ranking are not included). Merged in PR #436 with passing CI.
+
+Own profile: `GET /api/v1/account/profile` requires `posts:read`, exposes only caller ID, username and nullable bio, and prevents caching. Regression tests cover scope, revocation and exact field allowlist. CI pending. Other-user profile browsing and editing remain future work.
 
 ## Story 37.3 — Architecture and prototype scope
 

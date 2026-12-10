@@ -445,6 +445,18 @@ def api_account():
     return _with_rate_limit_headers(response, limit_result)
 
 
+@api_blueprint.get("/account/profile")
+def account_profile():
+    """Return the authenticated user's bounded public profile."""
+    credential, error, limit_result = _bearer_credential("posts:read")
+    if error is not None:
+        return error
+    user = credential.user
+    response = jsonify({"data": {"id": user.id, "username": user.username, "bio": user.bio}})
+    response.headers["Cache-Control"] = "no-store"
+    return _with_rate_limit_headers(response, limit_result)
+
+
 @api_blueprint.delete("/account/credential")
 def revoke_current_credential():
     """Allow a client to revoke only its own bearer credential on logout."""

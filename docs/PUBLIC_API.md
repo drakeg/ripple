@@ -38,6 +38,18 @@ Requires `posts:write`, ownership of the currently public original post, and `If
 
 Requires a bearer credential with `posts:read` and returns the credential owner's bounded account/credential metadata.
 
+### `GET /api/v1/account/profile`
+
+Requires `posts:read`. Returns only the caller's public profile fields (`id`, `username`, nullable `bio`) with `Cache-Control: no-store`. No email, password, administrative or entitlement fields.
+
+### `GET /api/v1/posts` and `GET /api/v1/feed/following`
+
+Bounded original-post collections, descending ID, `limit` 1–100 (default 25), optional positive `before` cursor and nullable `pagination.next_before`. Both exclude removed, future and Space-linked posts. The following feed requires `posts:read`, includes only the caller and followed accounts, and uses no-store.
+
+### `DELETE /api/v1/account/credential`
+
+Revokes the presented active bearer credential regardless of supported scope; returns 204. Other credentials remain active. Browser sessions alone are insufficient.
+
 ## Authentication and scopes
 
 Bearer credentials use the `Authorization: Bearer <token>` header.
@@ -95,7 +107,7 @@ The current contract does not expose email addresses, passwords, administrative 
 
 ## Deliberate exclusions
 
-The API does not currently provide media replacement/upload, scheduling mutation, replies, reposts, polls, Space posting, moderation actions, restore/undo, physical erasure, billing, verification, credential self-service, OAuth, or admin capabilities.
+The API does not currently provide media replacement/upload, scheduling mutation, replies, reposts, polls, Space posting, moderation actions, restore/undo, physical erasure, billing, verification, credential issuance self-service, OAuth, or admin capabilities.
 
 ## Integrity boundaries
 
