@@ -130,3 +130,31 @@ def test_expired_token_fails_closed(client, app):
     response = client.get("/api/v1/account", headers={"Authorization": f"Bearer {raw_token}"})
     assert response.status_code == 401
     assert response.get_json()["error"]["code"] == "invalid_token"
+
+
+@pytest.mark.parametrize("scope", ["posts:read", "posts:write"])
+def test_client_logout_revokes_only_current_token(client, app, scope):
+    user_id = _user(app)
+    credential_id, token = _issue(app, user_id, scopes={scope})
+    other_id, other_token = _issue(app, user_id)
+    headers = {"Authorization": f"Bearer {token}"}
+    response = client.delete("/api/v1/account/credential", headers=headers)
+    assert response.status_code == 204
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.data == b""
+    assert client.delete("/api/v1/account/credential", headers=headers).status_code == 401
+    assert client.get("/api/v1/account", headers={"Authorization": f"Bearer {other_token}"}).status_code == 200
+    with app.app_context():
+        assert db.session.get(ApiCredential, credential_id).revoked_at is not None
+        assert db.session.get(ApiCredential, other_id).revoked_at is None
+
+
+def test_client_logout_requires_bearer_even_with_browser_session(client, app):
+    user_id = _user(app)
+    credential_id, _ = _issue(app, user_id)
+    with client.session_transaction() as session:
+        session["_user_id"] = str(user_id)
+        session["_fresh"] = True
+    assert client.delete("/api/v1/account/credential").status_code == 401
+    with app.app_context():
+        assert db.session.get(ApiCredential, credential_id).revoked_at is None
