@@ -10,9 +10,11 @@ Implemented; PR #426 merged with passing CI. GET `/api/v1/posts` returns public 
 
 Assess scoped credentials, secure client sign-in and revocation, feed, profiles, Spaces and notification gaps. Do not embed secrets or weaken authorization.
 
-Client logout: `DELETE /api/v1/account/credential` revokes only the presented active bearer credential, regardless of its supported scope, returns 204 with no-store, and retains existing rate limits. Browser sessions alone cannot authorize revocation. Other device credentials remain active. Implementation and regression tests in review.
+Client logout: `DELETE /api/v1/account/credential` revokes only the presented active bearer credential, regardless of its supported scope, returns 204 with no-store, and retains existing rate limits. Browser sessions alone cannot authorize revocation. Other device credentials remain active. Merged in PR #434.
 
-Remaining gaps: interactive client sign-in and token issuance (currently operator-issued credentials), personalized feed, profile and member-authorized Space reads, notifications, and secure OS-specific token storage. Do not ship a password-based token shortcut or embed shared credentials.
+Remaining gaps: interactive client sign-in and token issuance (currently operator-issued credentials), profile and member-authorized Space reads, notifications, and secure OS-specific token storage. Do not ship a password-based token shortcut or embed shared credentials.
+
+Following feed: `GET /api/v1/feed/following` requires `posts:read`, returns the caller's and followed accounts' public posts with the existing bounded cursor contract, excludes Space-linked, removed and future posts, and uses no-store. This is a following-only feed, not the full web timeline (reposts, polls and ranking are not included). CI pending.
 
 ## Story 37.3 — Architecture and prototype scope
 
