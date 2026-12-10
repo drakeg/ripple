@@ -2,7 +2,8 @@
 from datetime import datetime
 
 from twitclone.extensions import db
-from twitclone.models import Tweet, User
+from twitclone.models import Follows, Tweet, User
+from twitclone.api.credentials import issue_api_credential
 from twitclone.spaces.models import Space, SpacePost
 
 
@@ -47,3 +48,36 @@ def test_collection_invalid_pagination_and_empty_result(client):
     response = client.get("/api/v1/posts")
     assert response.status_code == 200
     assert response.get_json() == {"data": [], "pagination": {"next_before": None}}
+
+
+def test_following_feed_requires_scope_and_is_account_specific(client, app):
+    with app.app_context():
+        reader, followed, stranger = [
+            User(username=name, email=f"{name}@example.com", password="hash")
+            for name in ("feed_reader", "feed_followed", "feed_stranger")
+        ]
+        db.session.add_all([reader, followed, stranger])
+        db.session.flush()
+        db.session.add(Follows(follower_id=reader.id, followed_id=followed.id))
+        _, token = issue_api_credential(user_id=reader.id, label="reader", scopes={"posts:read"})
+        _, write_token = issue_api_credential(user_id=reader.id, label="writer", scopes={"posts:write"})
+        posts = [Tweet(content="Feed post", user_id=user.id) for user in (reader, followed, stranger)]
+        db.session.add_all(posts)
+        db.session.add(Tweet(content="Removed", user_id=followed.id, is_removed=True))
+        db.session.add(Tweet(content="Future", user_id=followed.id, scheduled_at=datetime(2099, 1, 1)))
+        db.session.flush()
+        ids = [post.id for post in posts]
+        db.session.commit()
+    url = "/api/v1/feed/following"
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers={"Authorization": f"Bearer {write_token}"}).status_code == 403
+    headers = {"Authorization": f"Bearer {token}"}
+    first = client.get(url + "?limit=1", headers=headers)
+    assert first.status_code == 200
+    assert first.headers["Cache-Control"] == "no-store"
+    assert [row["id"] for row in first.get_json()["data"]] == [ids[1]]
+    cursor = first.get_json()["pagination"]["next_before"]
+    second = client.get(url + f"?limit=1&before={cursor}", headers=headers)
+    assert [row["id"] for row in second.get_json()["data"]] == [ids[0]]
+    assert second.get_json()["pagination"]["next_before"] is None
+    assert client.get(url + "?before=999999999999999999999999", headers=headers).status_code == 400
