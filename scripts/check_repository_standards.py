@@ -73,8 +73,8 @@ def expected_badge_tokens() -> tuple[str, ...]:
         f"AWS_Provider-{aws_provider}-",
         "actions/workflows/ci.yml/badge.svg",
         "Security-policy-blue",
-        "img.shields.io/github/issues/drakeg/twitclone",
-        "img.shields.io/github/issues-pr/drakeg/twitclone",
+        "img.shields.io/github/issues/drakeg/ripple",
+        "img.shields.io/github/issues-pr/drakeg/ripple",
     )
 
 
