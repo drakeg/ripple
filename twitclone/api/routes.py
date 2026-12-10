@@ -18,7 +18,7 @@ from twitclone.conversation_intent import normalize_conversation_intent
 from twitclone.conversation_models import TweetConversationIntent
 from twitclone.extensions import db
 from twitclone.mentions import add_mention_notifications, mentioned_usernames
-from twitclone.models import Tweet
+from twitclone.models import Follows, Tweet
 from twitclone.spaces.models import SpacePost
 from twitclone.timeline.validation import validate_post_content
 from twitclone.topic_models import associate_topics, public_topic_associations, replace_explicit_topics
@@ -261,10 +261,24 @@ def list_posts():
     limit_result, error = _public_read_limit()
     if error is not None:
         return error
+    return _post_collection(limit_result)
+
+
+@api_blueprint.get("/feed/following")
+def following_feed():
+    credential, error, limit_result = _bearer_credential("posts:read")
+    if error is not None:
+        return error
+    response = _post_collection(limit_result, user_id=credential.user_id)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def _post_collection(limit_result, *, user_id=None):
     limit = request.args.get("limit", default=25, type=int)
     before = request.args.get("before", type=int)
     if not 1 <= limit <= 100 or (
-        "before" in request.args and (before is None or before <= 0)
+        "before" in request.args and (before is None or not 1 <= before <= 9223372036854775807)
     ) or ("limit" in request.args and request.args.get("limit", type=int) is None):
         return _with_rate_limit_headers(
             _api_error(400, "invalid_pagination", "Use limit 1–100 and a positive before ID."),
@@ -276,6 +290,9 @@ def list_posts():
         db.or_(Tweet.scheduled_at.is_(None), Tweet.scheduled_at <= now),
         ~db.session.query(SpacePost.id).filter(SpacePost.tweet_id == Tweet.id).exists(),
     )
+    if user_id is not None:
+        followed = db.session.query(Follows.followed_id).filter(Follows.follower_id == user_id)
+        query = query.filter(db.or_(Tweet.user_id == user_id, Tweet.user_id.in_(followed)))
     if before is not None:
         query = query.filter(Tweet.id < before)
     rows = query.order_by(Tweet.id.desc()).limit(limit + 1).all()
