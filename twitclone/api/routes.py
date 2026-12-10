@@ -6,7 +6,7 @@ import hashlib
 from flask import current_app, jsonify, request
 
 from twitclone.api import api_blueprint
-from twitclone.api.credentials import SUPPORTED_API_SCOPES, authenticate_bearer_token
+from twitclone.api.credentials import SUPPORTED_API_SCOPES, authenticate_bearer_token, revoke_api_credential
 from twitclone.api.rate_limits import (
     DEFAULT_CREDENTIAL_LIMIT,
     DEFAULT_INVALID_TOKEN_LIMIT,
@@ -187,7 +187,7 @@ def _bearer_credential(required_scope):
     )
     if not result.allowed:
         return None, _rate_limited_response(result), result
-    if required_scope not in credential.scope_set:
+    if required_scope and required_scope not in credential.scope_set:
         response = _api_error(
             403,
             "insufficient_scope",
@@ -425,6 +425,18 @@ def api_account():
             }
         }
     )
+    return _with_rate_limit_headers(response, limit_result)
+
+
+@api_blueprint.delete("/account/credential")
+def revoke_current_credential():
+    """Allow a client to revoke only its own bearer credential on logout."""
+    credential, error, limit_result = _bearer_credential(None)
+    if error is not None:
+        return error
+    revoke_api_credential(credential)
+    response = current_app.response_class(status=204)
+    response.headers["Cache-Control"] = "no-store"
     return _with_rate_limit_headers(response, limit_result)
 
 

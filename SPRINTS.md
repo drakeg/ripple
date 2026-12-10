@@ -82,8 +82,8 @@ See `docs/sprints/SPRINT_36.md` for acceptance criteria and scope boundaries.
 
 ## Active product sprint — Sprint 37
 
-- [ ] Story 37.1 — Bounded public post collection (implementation in review).
-- [ ] Story 37.2 — Client authentication and API gap assessment.
+- [x] Story 37.1 — Bounded public post collection (PR #426 CI passed).
+- [ ] Story 37.2 — Client authentication and API gap assessment (self-revocation in review).
 - [ ] Story 37.3 — Client architecture decision and prototype scope.
 
 See `docs/sprints/SPRINT_37.md`.
