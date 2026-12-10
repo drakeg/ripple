@@ -158,3 +158,27 @@ def test_client_logout_requires_bearer_even_with_browser_session(client, app):
     assert client.delete("/api/v1/account/credential").status_code == 401
     with app.app_context():
         assert db.session.get(ApiCredential, credential_id).revoked_at is None
+
+
+def test_client_profile_is_bounded_and_requires_read_scope(client, app):
+    user_id = _user(app)
+    with app.app_context():
+        user = db.session.get(User, user_id)
+        user.bio = "Public profile biography"
+        user.is_admin = True
+        db.session.commit()
+    credential_id, token = _issue(app, user_id)
+    _, writer = _issue(app, user_id, scopes={"posts:write"})
+    url = "/api/v1/account/profile"
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers={"Authorization": f"Bearer {writer}"}).status_code == 403
+    headers = {"Authorization": f"Bearer {token}"}
+    response = client.get(url, headers=headers)
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert response.get_json() == {"data": {
+        "id": user_id, "username": "api_user", "bio": "Public profile biography",
+    }}
+    with app.app_context():
+        revoke_api_credential(db.session.get(ApiCredential, credential_id))
+    assert client.get(url, headers=headers).status_code == 401
