@@ -13,7 +13,7 @@ Pillow==13.0.0
 
 # Explicit application/runtime dependencies
 bcrypt==5.1.0
-boto3==1.44.22
+boto3==1.44.23
 gravatar==0.1
 gunicorn==27.0.1
 psycopg[binary]==3.3.10
