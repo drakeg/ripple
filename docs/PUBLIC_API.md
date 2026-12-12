@@ -50,6 +50,10 @@ Bounded original-post collections, descending ID, `limit` 1–100 (default 25), 
 
 Revokes the presented active bearer credential regardless of supported scope; returns 204. Other credentials remain active. Browser sessions alone are insufficient.
 
+### `GET /api/v1/account/notifications`
+
+Requires `posts:read`. Returns only the caller's notifications, descending ID, using the same bounded cursor pagination as posts. Fields: `id`, `message`, `read`, nullable `created_at`, nullable `post_id`. Nonpublic linked posts have their message replaced with a generic label and their post ID withheld. Responses use no-store. Reading does not mark notifications read; mutation and push delivery are not supported.
+
 ## Authentication and scopes
 
 Bearer credentials use the `Authorization: Bearer <token>` header.
