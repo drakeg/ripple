@@ -25,3 +25,7 @@ Notification inbox: `GET /api/v1/account/notifications` provides scoped, account
 Compare shared-code client options across Windows, macOS, Linux, Android, iOS/iPadOS and web; select a staged MVP with accessibility and distribution constraints. No paid services authorized.
 
 Target buyer: SMB community operator seeking easier member access. Hypothesis: installable clients reduce access friction and improve participation; validate with pilot users. Existing responsive web experience is the baseline alternative.
+
+### Community workflow increment
+
+Six additional endpoints: unread count, mark read/unread, delete notification, joined Spaces list, Space detail, member-only Space posts. Separate notification mutation scope; membership checked per request, hidden/removed/future posts excluded, private responses no-store. Regression tests added; CI pending. Next: interactive sign-in and installable client prototype. Group related workflows into larger sprint increments.
