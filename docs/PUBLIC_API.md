@@ -52,7 +52,18 @@ Revokes the presented active bearer credential regardless of supported scope; re
 
 ### `GET /api/v1/account/notifications`
 
-Requires `posts:read`. Returns only the caller's notifications, descending ID, using the same bounded cursor pagination as posts. Fields: `id`, `message`, `read`, nullable `created_at`, nullable `post_id`. Nonpublic linked posts have their message replaced with a generic label and their post ID withheld. Responses use no-store. Reading does not mark notifications read; mutation and push delivery are not supported.
+Requires `posts:read`. Returns only the caller's notifications, descending ID, using the same bounded cursor pagination as posts. Fields: `id`, `message`, `read`, nullable `created_at`, nullable `post_id`. Nonpublic linked posts have their message replaced with a generic label and their post ID withheld. Responses use no-store. Reading does not mark notifications read; push delivery is not supported; explicit mutation endpoints are documented below.
+
+### Notification management
+
+- GET `/api/v1/account/notifications/unread-count`: `posts:read`, returns caller's unread count.
+- PATCH `/api/v1/account/notifications/{id}`: `notifications:write`, accepts exactly a boolean `read` field.
+- DELETE same resource: `notifications:write`, returns 204.
+- Foreign or missing notification IDs return 404. Existing post-write credentials cannot mutate notifications.
+
+### Member Spaces
+
+GET `/api/v1/account/spaces`, `/api/v1/account/spaces/{id}` and `/api/v1/account/spaces/{id}/posts` require `posts:read` and current membership, including for public Spaces. List pagination uses membership IDs; post pagination uses SpacePost IDs. Hidden, removed and future posts are excluded. Space posts expose only association ID, post ID, content and author ID/username. Archived memberships remain readable. All successful responses use no-store. No moderation, joining or posting authority is added.
 
 ## Authentication and scopes
 
@@ -63,7 +74,9 @@ Current scopes:
 - `posts:read` — protected account/read operations.
 - `posts:write` — bounded create, owner edit, and owner soft-removal operations for globally public original posts.
 
-A write credential does not grant moderation, admin, Space, billing, verification, or private-data authority.
+- `notifications:write` — own notification read-state changes and deletion.
+
+A post-write credential does not grant moderation, admin, Space, billing, verification, or private-data authority.
 
 ## Conditional mutation contract
 
