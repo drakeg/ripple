@@ -16,7 +16,9 @@ Remaining gaps: interactive client sign-in and token issuance (currently operato
 
 Following feed: `GET /api/v1/feed/following` requires `posts:read`, returns the caller's and followed accounts' public posts with the existing bounded cursor contract, excludes Space-linked, removed and future posts, and uses no-store. This is a following-only feed, not the full web timeline (reposts, polls and ranking are not included). Merged in PR #436 with passing CI.
 
-Own profile: `GET /api/v1/account/profile` requires `posts:read`, exposes only caller ID, username and nullable bio, and prevents caching. Regression tests cover scope, revocation and exact field allowlist. CI pending. Other-user profile browsing and editing remain future work.
+Own profile: `GET /api/v1/account/profile` requires `posts:read`, exposes only caller ID, username and nullable bio, and prevents caching. Regression tests cover scope, revocation and exact field allowlist. Merged in PR #438 with passing CI. Other-user profile browsing and editing remain future work.
+
+Notification inbox: `GET /api/v1/account/notifications` provides scoped, account-isolated, paginated read-only access with no-store and redaction of nonpublic linked posts. CI pending. Mark-read, deletion and push delivery remain future work.
 
 ## Story 37.3 — Architecture and prototype scope
 

@@ -11,7 +11,7 @@ from twitclone.api.credentials import (
     revoke_api_credential,
 )
 from twitclone.extensions import db
-from twitclone.models import User
+from twitclone.models import Notification, Tweet, User
 
 
 def _utcnow():
@@ -182,3 +182,40 @@ def test_client_profile_is_bounded_and_requires_read_scope(client, app):
     with app.app_context():
         revoke_api_credential(db.session.get(ApiCredential, credential_id))
     assert client.get(url, headers=headers).status_code == 401
+
+
+def test_client_notifications_are_private_paginated_and_read_only(client, app):
+    user_id = _user(app)
+    _, token = _issue(app, user_id)
+    _, writer = _issue(app, user_id, scopes={"posts:write"})
+    with app.app_context():
+        other = User(username="other_inbox", email="other-inbox@example.com", password="hash")
+        db.session.add(other)
+        db.session.flush()
+        removed = Tweet(content="Removed content", user_id=other.id, is_removed=True)
+        db.session.add(removed)
+        db.session.flush()
+        first = Notification(user_id=user_id, message="First", read=False)
+        second = Notification(user_id=user_id, message="Hidden post details", tweet_id=removed.id)
+        db.session.add_all([first, second, Notification(user_id=other.id, message="Other private inbox")])
+        db.session.flush()
+        first_id, second_id = first.id, second.id
+        db.session.commit()
+    url = "/api/v1/account/notifications"
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers={"Authorization": f"Bearer {writer}"}).status_code == 403
+    headers = {"Authorization": f"Bearer {token}"}
+    response = client.get(url + "?limit=1", headers=headers)
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    payload = response.get_json()
+    assert payload["data"][0]["id"] == second_id
+    assert payload["data"][0]["message"] == "Post notification"
+    assert payload["data"][0]["post_id"] is None
+    assert payload["pagination"]["next_before"] == second_id
+    response = client.get(url + f"?limit=1&before={second_id}", headers=headers)
+    assert response.get_json()["data"][0]["id"] == first_id
+    assert response.get_json()["pagination"]["next_before"] is None
+    assert client.get(url + "?limit=0", headers=headers).status_code == 400
+    with app.app_context():
+        assert db.session.get(Notification, first_id).read is False

@@ -18,7 +18,7 @@ from twitclone.conversation_intent import normalize_conversation_intent
 from twitclone.conversation_models import TweetConversationIntent
 from twitclone.extensions import db
 from twitclone.mentions import add_mention_notifications, mentioned_usernames
-from twitclone.models import Follows, Tweet
+from twitclone.models import Follows, Notification, Tweet
 from twitclone.spaces.models import SpacePost
 from twitclone.timeline.validation import validate_post_content
 from twitclone.topic_models import associate_topics, public_topic_associations, replace_explicit_topics
@@ -453,6 +453,42 @@ def account_profile():
         return error
     user = credential.user
     response = jsonify({"data": {"id": user.id, "username": user.username, "bio": user.bio}})
+    response.headers["Cache-Control"] = "no-store"
+    return _with_rate_limit_headers(response, limit_result)
+
+
+@api_blueprint.get("/account/notifications")
+def account_notifications():
+    """Read a bounded, account-owned notification inbox without marking it read."""
+    credential, error, limit_result = _bearer_credential("posts:read")
+    if error is not None:
+        return error
+    limit = request.args.get("limit", default=25, type=int)
+    before = request.args.get("before", type=int)
+    if not 1 <= limit <= 100 or (
+        "before" in request.args and (before is None or not 1 <= before <= 9223372036854775807)
+    ) or ("limit" in request.args and request.args.get("limit", type=int) is None):
+        response = _api_error(400, "invalid_pagination", "Use limit 1–100 and a positive before ID.")
+    else:
+        query = Notification.query.filter_by(user_id=credential.user_id)
+        if before is not None:
+            query = query.filter(Notification.id < before)
+        rows = query.order_by(Notification.id.desc()).limit(limit + 1).all()
+        page = rows[:limit]
+        now = _utcnow_naive()
+        response = jsonify({
+            "data": [
+                {
+                    "id": row.id,
+                    "message": row.message if row.tweet_id is None or _is_public_post(row.tweet, now) else "Post notification",
+                    "read": row.read,
+                    "created_at": row.timestamp.isoformat() + "Z" if row.timestamp else None,
+                    "post_id": row.tweet_id if row.tweet_id is not None and _is_public_post(row.tweet, now) else None,
+                }
+                for row in page
+            ],
+            "pagination": {"next_before": page[-1].id if len(rows) > limit else None},
+        })
     response.headers["Cache-Control"] = "no-store"
     return _with_rate_limit_headers(response, limit_result)
 
