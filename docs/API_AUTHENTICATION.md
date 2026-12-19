@@ -48,3 +48,5 @@ Failure semantics:
 - API credentials are application secrets and should not be committed to source control, logs, screenshots, support tickets, or client-side browser code.
 - Token rotation is create-new, update the integration, then revoke-old.
 - Rate limiting and broader abuse controls are Story 16.3 and must precede broad write capability.
+
+Notification mutations require the separately issued `notifications:write` scope; existing post-write tokens do not acquire it automatically.
