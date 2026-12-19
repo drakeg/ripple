@@ -19,7 +19,7 @@ from twitclone.conversation_models import TweetConversationIntent
 from twitclone.extensions import db
 from twitclone.mentions import add_mention_notifications, mentioned_usernames
 from twitclone.models import Follows, Notification, Tweet
-from twitclone.spaces.models import SpacePost
+from twitclone.spaces.models import Space, SpaceMembership, SpacePost
 from twitclone.timeline.validation import validate_post_content
 from twitclone.topic_models import associate_topics, public_topic_associations, replace_explicit_topics
 
@@ -491,6 +491,112 @@ def account_notifications():
         })
     response.headers["Cache-Control"] = "no-store"
     return _with_rate_limit_headers(response, limit_result)
+
+
+def _private_response(response, limit_result):
+    response.headers["Cache-Control"] = "no-store"
+    return _with_rate_limit_headers(response, limit_result)
+
+
+def _bounded_collection(query, model, serialize, limit_result):
+    limit = request.args.get("limit", default=25, type=int)
+    before = request.args.get("before", type=int)
+    if not 1 <= limit <= 100 or (
+        "before" in request.args and (before is None or not 1 <= before <= 9223372036854775807)
+    ) or ("limit" in request.args and request.args.get("limit", type=int) is None):
+        return _private_response(_api_error(400, "invalid_pagination", "Use limit 1–100 and a positive before ID."), limit_result)
+    if before is not None:
+        query = query.filter(model.id < before)
+    rows = query.order_by(model.id.desc()).limit(limit + 1).all()
+    page = rows[:limit]
+    return _private_response(jsonify({
+        "data": [serialize(row) for row in page],
+        "pagination": {"next_before": page[-1].id if len(rows) > limit else None},
+    }), limit_result)
+
+
+@api_blueprint.get("/account/notifications/unread-count")
+def notification_unread_count():
+    credential, error, limit_result = _bearer_credential("posts:read")
+    if error is not None:
+        return error
+    count = Notification.query.filter_by(user_id=credential.user_id, read=False).count()
+    return _private_response(jsonify({"data": {"unread_count": count}}), limit_result)
+
+
+@api_blueprint.patch("/account/notifications/<int:notification_id>")
+def update_notification(notification_id):
+    credential, error, limit_result = _bearer_credential("posts:write")
+    if error is not None:
+        return error
+    row = Notification.query.filter_by(id=notification_id, user_id=credential.user_id).first()
+    if row is None:
+        return _private_response(_api_error(404, "notification_not_found", "Notification not found."), limit_result)
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or set(payload) != {"read"} or type(payload["read"]) is not bool:
+        return _private_response(_api_error(400, "invalid_notification", "Provide a boolean read field."), limit_result)
+    row.read = payload["read"]
+    db.session.commit()
+    return _private_response(jsonify({"data": {"id": row.id, "read": row.read}}), limit_result)
+
+
+@api_blueprint.delete("/account/notifications/<int:notification_id>")
+def remove_notification(notification_id):
+    credential, error, limit_result = _bearer_credential("posts:write")
+    if error is not None:
+        return error
+    row = Notification.query.filter_by(id=notification_id, user_id=credential.user_id).first()
+    if row is None:
+        return _private_response(_api_error(404, "notification_not_found", "Notification not found."), limit_result)
+    db.session.delete(row)
+    db.session.commit()
+    return _private_response(current_app.response_class(status=204), limit_result)
+
+
+def _space_summary(space, membership):
+    return {"id": space.id, "slug": space.slug, "name": space.name,
+            "description": space.description, "visibility": space.visibility,
+            "archived": space.archived_at is not None, "role": membership.role}
+
+
+@api_blueprint.get("/account/spaces")
+def account_spaces():
+    credential, error, limit_result = _bearer_credential("posts:read")
+    if error is not None:
+        return error
+    query = SpaceMembership.query.join(SpaceMembership.space).filter(
+        SpaceMembership.user_id == credential.user_id)
+    return _bounded_collection(query, SpaceMembership,
+        lambda row: dict(_space_summary(row.space, row), membership_id=row.id), limit_result)
+
+
+@api_blueprint.get("/account/spaces/<int:space_id>")
+def account_space(space_id):
+    credential, error, limit_result = _bearer_credential("posts:read")
+    if error is not None:
+        return error
+    membership = SpaceMembership.query.filter_by(space_id=space_id, user_id=credential.user_id).first()
+    if membership is None or membership.space is None:
+        return _private_response(_api_error(404, "space_not_found", "Space not found."), limit_result)
+    return _private_response(jsonify({"data": _space_summary(membership.space, membership)}), limit_result)
+
+
+@api_blueprint.get("/account/spaces/<int:space_id>/posts")
+def account_space_posts(space_id):
+    credential, error, limit_result = _bearer_credential("posts:read")
+    if error is not None:
+        return error
+    membership = SpaceMembership.query.filter_by(space_id=space_id, user_id=credential.user_id).first()
+    if membership is None or membership.space is None:
+        return _private_response(_api_error(404, "space_not_found", "Space not found."), limit_result)
+    query = SpacePost.query.join(SpacePost.tweet).filter(
+        SpacePost.space_id == space_id, SpacePost.is_hidden.is_(False),
+        Tweet.is_removed.is_(False),
+        db.or_(Tweet.scheduled_at.is_(None), Tweet.scheduled_at <= _utcnow_naive()))
+    return _bounded_collection(query, SpacePost, lambda row: {
+        "id": row.id, "post_id": row.tweet.id, "content": row.tweet.content,
+        "author": {"id": row.tweet.user.id, "username": row.tweet.user.username},
+    }, limit_result)
 
 
 @api_blueprint.delete("/account/credential")
