@@ -19,7 +19,7 @@ from twitclone.conversation_models import TweetConversationIntent
 from twitclone.extensions import db
 from twitclone.mentions import add_mention_notifications, mentioned_usernames
 from twitclone.models import Follows, Notification, Tweet
-from twitclone.spaces.models import Space, SpaceMembership, SpacePost
+from twitclone.spaces.models import SpaceMembership, SpacePost
 from twitclone.timeline.validation import validate_post_content
 from twitclone.topic_models import associate_topics, public_topic_associations, replace_explicit_topics
 
@@ -442,7 +442,7 @@ def api_account():
             }
         }
     )
-    return _with_rate_limit_headers(response, limit_result)
+    return _private_response(response, limit_result)
 
 
 @api_blueprint.get("/account/profile")
@@ -526,7 +526,7 @@ def notification_unread_count():
 
 @api_blueprint.patch("/account/notifications/<int:notification_id>")
 def update_notification(notification_id):
-    credential, error, limit_result = _bearer_credential("posts:write")
+    credential, error, limit_result = _bearer_credential("notifications:write")
     if error is not None:
         return error
     row = Notification.query.filter_by(id=notification_id, user_id=credential.user_id).first()
@@ -542,7 +542,7 @@ def update_notification(notification_id):
 
 @api_blueprint.delete("/account/notifications/<int:notification_id>")
 def remove_notification(notification_id):
-    credential, error, limit_result = _bearer_credential("posts:write")
+    credential, error, limit_result = _bearer_credential("notifications:write")
     if error is not None:
         return error
     row = Notification.query.filter_by(id=notification_id, user_id=credential.user_id).first()
