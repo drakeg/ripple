@@ -94,7 +94,7 @@ def test_api_index_advertises_bounded_write_scope(client):
     assert response.status_code == 200
     payload = response.get_json()
     assert payload["status"] == "limited-write-preview"
-    assert payload["authentication"]["supported_scopes"] == ["posts:read", "posts:write"]
+    assert payload["authentication"]["supported_scopes"] == ["notifications:write", "posts:read", "posts:write"]
 
 
 

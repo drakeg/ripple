@@ -24,7 +24,7 @@ def test_api_index_declares_versioned_limited_write_preview(client):
         "documentation": "/api/v1/",
         "authentication": {
             "scheme": "Bearer",
-            "supported_scopes": ["posts:read", "posts:write"],
+            "supported_scopes": ["notifications:write", "posts:read", "posts:write"],
         },
     }
 
