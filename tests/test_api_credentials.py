@@ -12,6 +12,7 @@ from twitclone.api.credentials import (
 )
 from twitclone.extensions import db
 from twitclone.models import Notification, Tweet, User
+from twitclone.spaces.models import Space, SpaceMembership, SpacePost
 
 
 def _utcnow():
@@ -219,3 +220,69 @@ def test_client_notifications_are_private_paginated_and_read_only(client, app):
     assert client.get(url + "?limit=0", headers=headers).status_code == 400
     with app.app_context():
         assert db.session.get(Notification, first_id).read is False
+
+
+def test_client_notification_mutations_require_explicit_scope_and_ownership(client, app):
+    user_id = _user(app)
+    _, reader = _issue(app, user_id)
+    _, writer = _issue(app, user_id, scopes={"posts:write"})
+    _, manager = _issue(app, user_id, scopes={"notifications:write"})
+    with app.app_context():
+        other = User(username="other", email="other@example.com", password="hash")
+        db.session.add(other)
+        db.session.flush()
+        own = Notification(user_id=user_id, message="Own")
+        foreign = Notification(user_id=other.id, message="Foreign")
+        db.session.add_all([own, foreign])
+        db.session.flush()
+        own_id, foreign_id = own.id, foreign.id
+        db.session.commit()
+    base = "/api/v1/account/notifications"
+    read_headers = {"Authorization": f"Bearer {reader}"}
+    headers = {"Authorization": f"Bearer {manager}"}
+    assert client.get(base + "/unread-count", headers=read_headers).json["data"]["unread_count"] == 1
+    for token in (reader, writer):
+        assert client.patch(f"{base}/{own_id}", json={"read": True}, headers={"Authorization": f"Bearer {token}"}).status_code == 403
+    assert client.patch(f"{base}/{foreign_id}", json={"read": True}, headers=headers).status_code == 404
+    assert client.delete(f"{base}/{foreign_id}", headers=headers).status_code == 404
+    assert client.patch(f"{base}/{own_id}", json={"read": 1}, headers=headers).status_code == 400
+    assert client.patch(f"{base}/{own_id}", json={"read": True}, headers=headers).status_code == 200
+    assert client.get(base + "/unread-count", headers=read_headers).json["data"]["unread_count"] == 0
+    assert client.patch(f"{base}/{own_id}", json={"read": False}, headers=headers).status_code == 200
+    assert client.delete(f"{base}/{own_id}", headers=headers).status_code == 204
+    assert client.delete(f"{base}/{own_id}", headers=headers).status_code == 404
+
+
+def test_client_spaces_membership_and_hidden_posts(client, app):
+    user_id = _user(app)
+    _, token = _issue(app, user_id)
+    headers = {"Authorization": f"Bearer {token}"}
+    with app.app_context():
+        owner = User(username="owner", email="owner@example.com", password="hash")
+        db.session.add(owner)
+        db.session.flush()
+        space = Space(slug="private", name="Private", description="Members only", owner_id=owner.id, visibility="private")
+        db.session.add(space)
+        db.session.flush()
+        membership = SpaceMembership(space_id=space.id, user_id=user_id)
+        visible = Tweet(content="Visible", user_id=owner.id)
+        hidden = Tweet(content="Hidden", user_id=owner.id)
+        db.session.add_all([membership, visible, hidden])
+        db.session.flush()
+        db.session.add_all([SpacePost(space_id=space.id, tweet_id=visible.id), SpacePost(space_id=space.id, tweet_id=hidden.id, is_hidden=True)])
+        space_id, membership_id = space.id, membership.id
+        db.session.commit()
+    base = "/api/v1/account/spaces"
+    assert client.get(base).status_code == 401
+    assert client.get(base, headers=headers).json["data"][0]["id"] == space_id
+    assert client.get(f"{base}/{space_id}", headers=headers).json["data"]["role"] == "member"
+    response = client.get(f"{base}/{space_id}/posts", headers=headers)
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    assert [row["content"] for row in response.json["data"]] == ["Visible"]
+    with app.app_context():
+        db.session.delete(db.session.get(SpaceMembership, membership_id))
+        db.session.commit()
+    assert client.get(f"{base}/{space_id}", headers=headers).status_code == 404
+    assert client.get(f"{base}/{space_id}/posts", headers=headers).status_code == 404
+    assert client.get(base, headers=headers).json["data"] == []
